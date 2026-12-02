@@ -4,12 +4,15 @@ namespace App\Http\Controllers\Pelanggan;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\KirimPesananRequest;
+use App\Models\Pesanan;
 use App\Services\KeranjangService;
 use App\Services\PesananService;
 use App\Services\SesiMejaService;
 use Illuminate\Database\LostConnectionException;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 use PDOException;
 
 class PesananController extends Controller
@@ -27,6 +30,14 @@ class PesananController extends Controller
     ): RedirectResponse {
         $hasil = $sesiMejaService->konteksAktif($kode_qr, $request->session());
 
+        $sesi = $sesiMejaService->sesiUntukStatus($hasil['meja'], $hasil['konteks']);
+        if ($sesi !== null && $sesi->status_sesi === 'ditutup') {
+            $keranjangService->bersihkan($request->session(), $kode_qr);
+
+            return redirect()->route('meja.keranjang.index', ['kode_qr' => $kode_qr])
+                ->withErrors(['pesanan' => 'Sesi meja ini telah ditutup. Silakan pindai ulang QR Code pada meja untuk memulai pesanan baru.']);
+        }
+
         if ($keranjangService->kosong($request->session(), $kode_qr)) {
             return redirect()->route('meja.keranjang.index', ['kode_qr' => $kode_qr])
                 ->withErrors(['pesanan' => self::KERANJANG_KOSONG]);
@@ -39,6 +50,13 @@ class PesananController extends Controller
                 $keranjangService->isi($request->session(), $kode_qr)
             );
         } catch (ValidationException $exception) {
+            if (
+                isset($exception->errors()['pesanan'])
+                && str_contains(implode(' ', $exception->errors()['pesanan']), 'Sesi meja')
+            ) {
+                $keranjangService->bersihkan($request->session(), $kode_qr);
+            }
+
             return redirect()->route('meja.keranjang.index', ['kode_qr' => $kode_qr])
                 ->withErrors($exception->errors());
         } catch (PDOException|LostConnectionException $exception) {
@@ -55,10 +73,32 @@ class PesananController extends Controller
             (int) $pesanan->id_sesi
         );
 
-        return redirect()->route('meja.status', ['kode_qr' => $kode_qr])
-            ->with('status', sprintf(
-                'Pesanan berhasil dikirim. Nomor pesanan Anda: #%d.',
-                $pesanan->id_pesanan
-            ));
+        return redirect()->route('meja.pesanan.konfirmasi', [
+            'kode_qr' => $kode_qr,
+            'id_pesanan' => $pesanan->id_pesanan,
+        ]);
+    }
+
+    public function konfirmasi(
+        string $kode_qr,
+        int $id_pesanan,
+        Request $request,
+        SesiMejaService $sesiMejaService
+    ): View {
+        $hasil = $sesiMejaService->konteksAktif($kode_qr, $request->session());
+        $sesiRef = $hasil['konteks']['sesi_ref'];
+
+        abort_if($sesiRef === null, 404);
+
+        $pesanan = Pesanan::query()
+            ->with('detailPesanan.menu')
+            ->where('id_sesi', (int) $sesiRef)
+            ->findOrFail($id_pesanan);
+
+        return view('pelanggan.konfirmasi', [
+            'kodeQr' => $kode_qr,
+            'meja' => $hasil['meja'],
+            'pesanan' => $pesanan,
+        ]);
     }
 }

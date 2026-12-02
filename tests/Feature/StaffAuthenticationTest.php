@@ -11,6 +11,12 @@ use Tests\TestCase;
 
 class StaffAuthenticationTest extends TestCase
 {
+    private const LOGIN_FAILED_MESSAGE = 'Username atau kata sandi tidak sesuai. Silakan periksa kembali informasi login Anda.';
+
+    private const ACCOUNT_UNAVAILABLE_MESSAGE = 'Akun Anda tidak dapat digunakan saat ini. Silakan hubungi administrator untuk mendapatkan bantuan.';
+
+    private const ACCESS_DENIED_MESSAGE = 'Anda tidak memiliki izin untuk mengakses halaman ini. Silakan hubungi administrator jika membutuhkan bantuan.';
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -73,12 +79,69 @@ class StaffAuthenticationTest extends TestCase
         $this->post('/login', [
             'username' => $inactive['username'],
             'password' => $inactive['password'],
-        ])->assertSessionHasErrors('login');
+        ])->assertSessionHasErrors([
+            'login' => self::ACCOUNT_UNAVAILABLE_MESSAGE,
+        ]);
 
         $this->post('/login', [
             'username' => $unsupported['username'],
             'password' => $unsupported['password'],
-        ])->assertSessionHasErrors('login');
+        ])->assertSessionHasErrors([
+            'login' => self::ACCESS_DENIED_MESSAGE,
+        ]);
+
+        $this->assertGuest();
+    }
+
+    public function test_unknown_username_and_incorrect_password_use_the_same_message(): void
+    {
+        $account = $this->createPengguna('admin_dapur');
+        $unknownUsername = 'unknown-'.bin2hex(random_bytes(6));
+
+        $this->from('/login')->post('/login', [
+            'username' => $unknownUsername,
+            'password' => $account['password'],
+        ])->assertSessionHasErrors([
+            'login' => self::LOGIN_FAILED_MESSAGE,
+        ]);
+
+        $this->from('/login')->post('/login', [
+            'username' => $account['username'],
+            'password' => 'incorrect-password',
+        ])->assertSessionHasErrors([
+            'login' => self::LOGIN_FAILED_MESSAGE,
+        ]);
+
+        $this->assertGuest();
+    }
+
+    public function test_authentication_failure_is_rendered_once_on_the_login_page(): void
+    {
+        $response = $this->from('/login')
+            ->followingRedirects()
+            ->post('/login', [
+                'username' => 'unknown-'.bin2hex(random_bytes(6)),
+                'password' => 'incorrect-password',
+            ]);
+
+        $response->assertOk()
+            ->assertSee(self::LOGIN_FAILED_MESSAGE);
+
+        $this->assertSame(
+            1,
+            substr_count($response->getContent(), self::LOGIN_FAILED_MESSAGE)
+        );
+    }
+
+    public function test_login_reports_required_fields_individually(): void
+    {
+        $this->from('/login')->post('/login', [
+            'username' => '',
+            'password' => '',
+        ])->assertSessionHasErrors([
+            'username' => 'Username wajib diisi.',
+            'password' => 'Kata sandi wajib diisi.',
+        ]);
 
         $this->assertGuest();
     }
@@ -128,7 +191,23 @@ class StaffAuthenticationTest extends TestCase
         $this->actingAs($keuangan['pengguna'])
             ->withSession(['aktivitas_terakhir' => $activity])
             ->get('/__test/dapur')
-            ->assertForbidden();
+            ->assertForbidden()
+            ->assertSee(self::ACCESS_DENIED_MESSAGE);
+    }
+
+    public function test_inactive_account_with_a_staff_session_is_logged_out_before_access(): void
+    {
+        $account = $this->createPengguna('admin_dapur', 0);
+
+        $this->actingAs($account['pengguna'])
+            ->withSession(['aktivitas_terakhir' => now()->timestamp])
+            ->get('/__test/dapur')
+            ->assertRedirect('/login')
+            ->assertSessionHasErrors([
+                'login' => self::ACCOUNT_UNAVAILABLE_MESSAGE,
+            ]);
+
+        $this->assertGuest();
     }
 
     public function test_expired_staff_session_is_invalidated_and_redirected(): void

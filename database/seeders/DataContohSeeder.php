@@ -21,8 +21,6 @@ class DataContohSeeder extends Seeder
                 'Makanan',
                 'Minuman',
                 'Snack',
-                'Kategori Contoh 04',
-                'Kategori Contoh 05',
             ];
 
             $categories = [];
@@ -49,18 +47,6 @@ class DataContohSeeder extends Seeder
                     ['Menu Contoh Snack 02', 5000],
                     ['Menu Contoh Snack 03', 6000],
                     ['Menu Contoh Snack 04', 7000],
-                ],
-                'Kategori Contoh 04' => [
-                    ['Menu Contoh Kategori 04 - 01', 9000],
-                    ['Menu Contoh Kategori 04 - 02', 11000],
-                    ['Menu Contoh Kategori 04 - 03', 13000],
-                    ['Menu Contoh Kategori 04 - 04', 15000],
-                ],
-                'Kategori Contoh 05' => [
-                    ['Menu Contoh Kategori 05 - 01', 3000],
-                    ['Menu Contoh Kategori 05 - 02', 5000],
-                    ['Menu Contoh Kategori 05 - 03', 7000],
-                    ['Menu Contoh Kategori 05 - 04', 9000],
                 ],
             ];
 

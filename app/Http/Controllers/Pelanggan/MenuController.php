@@ -19,7 +19,7 @@ class MenuController extends Controller
     ): View {
         $hasilPindai = $sesiMejaService->pindai($kode_qr, $request->session());
 
-        return $this->tampilkanMenu($kode_qr, $hasilPindai, $keranjangService, $request);
+        return $this->tampilkanMenu($kode_qr, $hasilPindai, $sesiMejaService, $keranjangService, $request);
     }
 
     public function lihat(
@@ -30,21 +30,31 @@ class MenuController extends Controller
     ): View {
         $hasilKonteks = $sesiMejaService->konteksAktif($kode_qr, $request->session());
 
-        return $this->tampilkanMenu($kode_qr, $hasilKonteks, $keranjangService, $request);
+        return $this->tampilkanMenu($kode_qr, $hasilKonteks, $sesiMejaService, $keranjangService, $request);
     }
 
     private function tampilkanMenu(
         string $kode_qr,
         array $hasil,
+        SesiMejaService $sesiMejaService,
         KeranjangService $keranjangService,
         Request $request
     ): View {
+        $sesi = $sesiMejaService->sesiUntukStatus($hasil['meja'], $hasil['konteks']);
+        $sesiDitutup = $sesi !== null && $sesi->status_sesi === 'ditutup';
+        $jumlahPesananSesi = $sesi !== null && $sesi->status_sesi === 'aktif'
+            ? $sesi->pesanan()->count()
+            : 0;
+
+        if ($sesiDitutup) {
+            $keranjangService->bersihkan($request->session(), $kode_qr);
+        }
+
         $categories = Kategori::query()
             ->where('status_aktif', 1)
-            ->whereHas('menus', fn ($query) => $query->where('status_aktif', 1))
+            ->whereHas('menus')
             ->with(['menus' => function ($query): void {
-                $query->where('status_aktif', 1)
-                    ->orderBy('nama_menu');
+                $query->orderBy('nama_menu');
             }])
             ->orderBy('nama_kategori')
             ->get();
@@ -52,9 +62,12 @@ class MenuController extends Controller
         return view('pelanggan.menu', [
             'kodeQr' => $kode_qr,
             'meja' => $hasil['meja'],
+            'sesi' => $sesi,
+            'jumlahPesananSesi' => $jumlahPesananSesi,
             'konteks' => $hasil['konteks'],
+            'sesiDitutup' => $sesiDitutup,
             'categories' => $categories,
-            'jumlahItem' => $keranjangService->rincian($request->session(), $kode_qr)['jumlah_item'],
+            'rincianKeranjang' => $keranjangService->rincian($request->session(), $kode_qr),
         ]);
     }
 }

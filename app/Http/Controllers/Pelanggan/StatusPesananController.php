@@ -132,9 +132,13 @@ class StatusPesananController extends Controller
                     $status,
                     $alasan
                 ),
+            'total' => Format::rupiah($pesanan->total_pesanan),
             'items' => $pesanan->detailPesanan->map(fn ($detail): array => [
                 'nama_menu' => $detail->menu?->nama_menu ?? 'Menu tidak tersedia',
                 'jumlah' => (int) $detail->jumlah,
+                'subtotal' => Format::rupiahDariSen(
+                    Format::desimalKeSen($detail->harga_satuan) * (int) $detail->jumlah
+                ),
             ])->values(),
         ];
     }

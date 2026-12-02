@@ -22,12 +22,12 @@ class LoginRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'username.required' => 'Username dan kata sandi wajib diisi.',
-            'username.string' => 'Username atau kata sandi salah.',
-            'username.max' => 'Username atau kata sandi salah.',
-            'password.required' => 'Username dan kata sandi wajib diisi.',
-            'password.string' => 'Username atau kata sandi salah.',
-            'password.max' => 'Username atau kata sandi salah.',
+            'username.required' => 'Username wajib diisi.',
+            'username.string' => 'Username atau kata sandi tidak sesuai. Silakan periksa kembali informasi login Anda.',
+            'username.max' => 'Username atau kata sandi tidak sesuai. Silakan periksa kembali informasi login Anda.',
+            'password.required' => 'Kata sandi wajib diisi.',
+            'password.string' => 'Username atau kata sandi tidak sesuai. Silakan periksa kembali informasi login Anda.',
+            'password.max' => 'Username atau kata sandi tidak sesuai. Silakan periksa kembali informasi login Anda.',
         ];
     }
 

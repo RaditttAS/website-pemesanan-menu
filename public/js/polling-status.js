@@ -43,22 +43,62 @@
             `order-status order-status--${order.status_pesanan}`,
             order.status_label
         );
-        heading.append(status);
+        const statusDalamProses = ['menunggu', 'diproses', 'selesai'].includes(order.status_pesanan);
+
+        if (!statusDalamProses) {
+            heading.append(status);
+        }
+
         article.append(heading);
         article.append(
             createTextElement('p', 'customer-order-time', order.waktu_pesan)
         );
+
+        if (statusDalamProses) {
+            const progress = document.createElement('ol');
+            progress.className = 'order-progress';
+            const steps = ['menunggu', 'diproses', 'selesai'];
+            const labels = ['Menunggu', 'Diproses', 'Selesai'];
+            const current = steps.indexOf(order.status_pesanan);
+
+            steps.forEach((step, index) => {
+                const item = document.createElement('li');
+                const isDone = order.status_pesanan === 'selesai' || index < current;
+                const isCurrent = order.status_pesanan !== 'selesai' && index === current;
+
+                if (isDone) {
+                    item.classList.add('is-done');
+                } else if (isCurrent) {
+                    item.classList.add('is-current');
+                }
+                item.append(
+                    createTextElement('span', '', isDone ? '✓' : String(index + 1)),
+                    createTextElement('strong', '', labels[index])
+                );
+                progress.append(item);
+            });
+            article.append(progress);
+        }
 
         const items = document.createElement('ul');
         items.className = 'customer-order-items';
 
         order.items.forEach((item) => {
             const line = document.createElement('li');
-            line.append(document.createTextNode(item.nama_menu));
-            line.append(createTextElement('span', '', `× ${item.jumlah}`));
+            line.append(
+                createTextElement('span', '', `${item.jumlah}× ${item.nama_menu}`),
+                createTextElement('span', '', item.subtotal)
+            );
             items.append(line);
         });
 
+        const total = document.createElement('li');
+        total.className = 'order-total';
+        total.append(
+            createTextElement('strong', '', 'Total'),
+            createTextElement('strong', '', order.total)
+        );
+        items.append(total);
         article.append(items);
 
         if (order.pesan_status) {
@@ -119,7 +159,8 @@
 
             renderStatus(await response.json());
             networkError.hidden = true;
-        } catch {
+        } catch (error) {
+            console.error(error);
             networkError.textContent =
                 'Koneksi terputus. Mencoba memuat ulang...';
             networkError.hidden = false;

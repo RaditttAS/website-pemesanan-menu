@@ -2,22 +2,21 @@
 
 @section('title', '[NAMA RESTORAN] - Keranjang')
 
-@section('navigation')
-    <nav class="customer-navigation" aria-label="Navigasi pelanggan">
-        @if (session('konteks.'.$kodeQr.'.sesi_ref'))
-            <a class="customer-nav-link" href="{{ route('meja.status', ['kode_qr' => $kodeQr]) }}">Status Pesanan</a>
-        @endif
-    </nav>
-@endsection
-
 @section('content')
-    <section class="customer-intro">
-        <p class="customer-eyebrow">Meja {{ $meja->nomor_meja }}</p>
-        <h1>Keranjang Anda</h1>
-    </section>
+    <header class="customer-page-header">
+        <a class="back-link" href="{{ route('meja.menu.lihat', ['kode_qr' => $kodeQr]) }}" aria-label="Kembali ke menu">‹</a>
+        <div>
+            <h1>Keranjang</h1>
+            <p>Meja {{ $meja->nomor_meja }}</p>
+        </div>
+    </header>
+
+    @if ($sesiDitutup)
+        <p class="customer-message customer-message--info" role="status">Sesi meja telah ditutup. Keranjang dikosongkan; pindai ulang QR Code untuk memesan kembali.</p>
+    @endif
 
     @if ($rincian['items'] === [])
-        <p class="customer-empty">Keranjang Anda masih kosong.</p>
+        <p class="customer-empty customer-cart-empty">Keranjang Anda masih kosong.</p>
     @else
         <div class="customer-cart-list">
             @foreach ($rincian['items'] as $item)
@@ -26,16 +25,11 @@
                         <div>
                             <h2>{{ $item['nama_menu'] }}</h2>
                             @if (! $item['tersedia'])
-                                <p class="availability-label">Menu tidak tersedia</p>
+                                <p class="availability-label">Menu tidak tersedia — hapus untuk melanjutkan.</p>
                             @endif
                         </div>
-                        <form method="POST" action="{{ route('meja.keranjang.destroy', ['kode_qr' => $kodeQr, 'id_menu' => $item['id_menu']]) }}">
-                            @csrf
-                            @method('DELETE')
-                            <button class="customer-text-button" type="submit">Hapus</button>
-                        </form>
+                        <span class="customer-unit-price">{{ \App\Support\Format::rupiahDariSen($item['harga_sen']) }}</span>
                     </div>
-                    <p class="customer-price">{{ \App\Support\Format::rupiahDariSen($item['harga_sen']) }}</p>
                     <div class="customer-cart-controls">
                         @if ($item['jumlah'] === 1)
                             <form method="POST" action="{{ route('meja.keranjang.destroy', ['kode_qr' => $kodeQr, 'id_menu' => $item['id_menu']]) }}">
@@ -55,25 +49,25 @@
                         <form method="POST" action="{{ route('meja.keranjang.update', ['kode_qr' => $kodeQr, 'id_menu' => $item['id_menu']]) }}">
                             @csrf
                             @method('PATCH')
-                            <input type="hidden" name="jumlah" value="{{ $item['jumlah'] + 1 }}">
+                            <input type="hidden" name="jumlah" value="{{ min(99, $item['jumlah'] + 1) }}">
                             <button class="quantity-button" type="submit" aria-label="Tambah {{ $item['nama_menu'] }}" @disabled($item['jumlah'] >= 99 || ! $item['tersedia'])>+</button>
                         </form>
+                        <strong class="customer-subtotal">{{ \App\Support\Format::rupiahDariSen($item['subtotal_sen']) }}</strong>
                     </div>
-                    <p class="customer-subtotal">Subtotal: {{ \App\Support\Format::rupiahDariSen($item['subtotal_sen']) }}</p>
                 </article>
             @endforeach
         </div>
         <section class="customer-total">
-            <span>Total pesanan</span>
+            <span>Total pesanan <small>(dihitung otomatis oleh sistem, tidak dapat diubah)</small></span>
             <strong>{{ \App\Support\Format::rupiahDariSen($rincian['total_sen']) }}</strong>
         </section>
     @endif
 
-    <div class="customer-actions">
-        <a class="customer-secondary-button" href="{{ route('meja.menu.lihat', ['kode_qr' => $kodeQr]) }}">Tambah Menu Lain</a>
+    <footer class="customer-sticky-actions customer-actions">
         <form method="POST" action="{{ route('meja.pesanan.store', ['kode_qr' => $kodeQr]) }}">
             @csrf
-            <button class="customer-button" type="submit" @disabled($rincian['items'] === [])>Kirim Pesanan</button>
+            <button class="customer-button" type="submit" @disabled($sesiDitutup || $rincian['items'] === [] || collect($rincian['items'])->contains(fn ($item) => ! $item['tersedia']))>Kirim Pesanan</button>
         </form>
-    </div>
+        <a class="customer-secondary-button" href="{{ route('meja.menu.lihat', ['kode_qr' => $kodeQr]) }}">Lanjut Memilih Menu</a>
+    </footer>
 @endsection

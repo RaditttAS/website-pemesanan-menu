@@ -1,0 +1,69 @@
+(() => {
+    const categoryNavigation = document.querySelector('.category-navigation');
+    const categoryLinks = Array.from(
+        document.querySelectorAll('.category-navigation .category-chip')
+    );
+    const setActiveCategory = (activeLink) => {
+        categoryLinks.forEach((link) => {
+            const isActive = link === activeLink;
+            link.classList.toggle('is-active', isActive);
+
+            if (isActive) {
+                link.setAttribute('aria-current', 'location');
+            } else {
+                link.removeAttribute('aria-current');
+            }
+        });
+    };
+    const hashTarget = window.location.hash
+        ? document.getElementById(window.location.hash.slice(1))
+        : null;
+    const targetCategoryId = hashTarget?.closest('.customer-category')?.id;
+    const currentCategory = categoryLinks.find((link) => link.hash === window.location.hash)
+        || categoryLinks.find((link) => link.hash === `#${targetCategoryId}`)
+        || categoryLinks[0];
+
+    if (currentCategory) {
+        setActiveCategory(currentCategory);
+    }
+
+    categoryNavigation?.addEventListener('click', (event) => {
+        if (!(event.target instanceof Element)) {
+            return;
+        }
+
+        const categoryLink = event.target.closest('.category-chip');
+
+        if (categoryLink instanceof HTMLAnchorElement) {
+            setActiveCategory(categoryLink);
+        }
+    });
+
+    const menuCards = document.querySelectorAll('.customer-menu-card');
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    if (prefersReducedMotion || !('IntersectionObserver' in window) || menuCards.length === 0) {
+        return;
+    }
+
+    const createObserver = () => new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            entry.target.classList.toggle('is-visible', entry.isIntersecting);
+        });
+    }, {
+        rootMargin: '0px',
+        threshold: 0.12,
+    });
+    let observer = createObserver();
+
+    menuCards.forEach((card) => {
+        const bounds = card.getBoundingClientRect();
+
+        if (bounds.top < window.innerHeight && bounds.bottom > 0) {
+            card.classList.add('is-visible');
+        }
+
+        card.closest('.customer-menu-list').classList.add('has-scroll-reveal');
+        observer.observe(card);
+    });
+})();

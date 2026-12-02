@@ -6,6 +6,7 @@ use App\Models\DetailPesanan;
 use App\Models\Kategori;
 use App\Models\Meja;
 use App\Models\Menu;
+use App\Models\Pembayaran;
 use App\Models\Pesanan;
 use App\Support\Format;
 use Illuminate\Support\Facades\DB;
@@ -111,6 +112,22 @@ class PesananService
                 $detailPesanan->jumlah = $detail['jumlah'];
                 $detailPesanan->harga_satuan = $detail['harga_satuan'];
                 $detailPesanan->save();
+            }
+
+            $pembayaran = Pembayaran::query()
+                ->where('id_sesi', $sesi->id_sesi)
+                ->lockForUpdate()
+                ->first();
+
+            if ($pembayaran !== null) {
+                $totalBerlakuSen = (int) Pesanan::query()
+                    ->where('id_sesi', $sesi->id_sesi)
+                    ->whereIn('status_pesanan', ['menunggu', 'diproses', 'selesai'])
+                    ->lockForUpdate()
+                    ->get(['total_pesanan'])
+                    ->sum(fn (Pesanan $item): int => Format::desimalKeSen($item->total_pesanan));
+                $pembayaran->status_lunas = Format::desimalKeSen($pembayaran->jumlah_diterima) >= $totalBerlakuSen ? 1 : 0;
+                $pembayaran->save();
             }
 
             return $pesanan;

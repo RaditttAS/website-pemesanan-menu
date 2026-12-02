@@ -15,6 +15,12 @@ use PDOException;
 
 class LoginController extends Controller
 {
+    private const LOGIN_FAILED_MESSAGE = 'Username atau kata sandi tidak sesuai. Silakan periksa kembali informasi login Anda.';
+
+    private const ACCOUNT_UNAVAILABLE_MESSAGE = 'Akun Anda tidak dapat digunakan saat ini. Silakan hubungi administrator untuk mendapatkan bantuan.';
+
+    private const ACCESS_DENIED_MESSAGE = 'Anda tidak memiliki izin untuk mengakses halaman ini. Silakan hubungi administrator jika membutuhkan bantuan.';
+
     private const MAX_FAILED_ATTEMPTS = 5;
 
     private const FAILED_ATTEMPT_WINDOW_SECONDS = 60;
@@ -42,7 +48,6 @@ class LoginController extends Controller
             $authenticated = Auth::guard('web')->attempt([
                 'username' => $username,
                 'password' => $credentials['password'],
-                'status_aktif' => 1,
             ]);
         } catch (PDOException|LostConnectionException $exception) {
             report($exception);
@@ -54,13 +59,14 @@ class LoginController extends Controller
                 ]);
         }
 
+        if ($authenticated) {
+            RateLimiter::clear($attemptKey);
+            Cache::forget($lockKey);
+        }
+
         $pengguna = Auth::guard('web')->user();
 
-        if (
-            ! $authenticated
-            || $pengguna === null
-            || ! in_array($pengguna->peran, ['admin_dapur', 'admin_keuangan'], true)
-        ) {
+        if (! $authenticated || $pengguna === null) {
             Auth::guard('web')->logout();
             $this->recordFailedAttempt($attemptKey, $lockKey);
 
@@ -73,12 +79,28 @@ class LoginController extends Controller
             return redirect()->route('login')
                 ->withInput(['username' => $username])
                 ->withErrors([
-                    'login' => 'Username atau kata sandi salah, akun tidak aktif, atau peran tidak diizinkan.',
+                    'login' => self::LOGIN_FAILED_MESSAGE,
                 ]);
         }
 
-        RateLimiter::clear($attemptKey);
-        Cache::forget($lockKey);
+        if ((int) $pengguna->status_aktif !== 1) {
+            Auth::guard('web')->logout();
+            $request->session()->regenerate();
+
+            return redirect()->route('login')
+                ->withInput(['username' => $username])
+                ->withErrors(['login' => self::ACCOUNT_UNAVAILABLE_MESSAGE]);
+        }
+
+        if (! in_array($pengguna->peran, ['admin_dapur', 'admin_keuangan'], true)) {
+            Auth::guard('web')->logout();
+            $request->session()->regenerate();
+
+            return redirect()->route('login')
+                ->withInput(['username' => $username])
+                ->withErrors(['login' => self::ACCESS_DENIED_MESSAGE]);
+        }
+
         $request->session()->regenerate();
         $request->session()->put('aktivitas_terakhir', now()->timestamp);
 

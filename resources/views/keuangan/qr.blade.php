@@ -1,10 +1,14 @@
 @extends('layouts.staf')
 
 @section('title', 'QR Code Meja')
+@section('heading', 'QR Code Meja')
+@section('subtitle', 'Admin Keuangan')
+@section('back', route('keuangan.meja'))
 
 @section('content')
-    <section>
-        <h1>QR Code Meja</h1>
-        <p>Struktur tampilan QR Code meja disiapkan untuk tahap berikutnya.</p>
+    <section class="staff-card">
+        <h2>{{ $meja->nomor_meja }}</h2>
+        <div class="qr-code-image">{!! $qrSvg !!}</div>
+        <a class="qr-url" href="{{ $qrUrl }}">{{ $qrUrl }}</a>
     </section>
 @endsection
