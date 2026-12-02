@@ -3,6 +3,7 @@ const toast = document.querySelector('[data-toast]');
 if (toast instanceof HTMLElement) {
     const messageElement = toast.querySelector('[data-toast-message]');
     const closeButton = toast.querySelector('[data-toast-close]');
+    const menuAddedToastDuration = 2200;
     let dismissTimer;
     let hideTimer;
 
@@ -15,7 +16,7 @@ if (toast instanceof HTMLElement) {
         }, 200);
     };
 
-    const showToast = (message, type = 'success') => {
+    const showToast = (message, type = 'success', duration = 4500) => {
         if (!(messageElement instanceof HTMLElement) || !message) {
             return;
         }
@@ -30,7 +31,7 @@ if (toast instanceof HTMLElement) {
         toast.hidden = false;
         toast.classList.remove('is-visible');
         window.requestAnimationFrame(() => toast.classList.add('is-visible'));
-        dismissTimer = window.setTimeout(dismissToast, 4500);
+        dismissTimer = window.setTimeout(dismissToast, duration);
     };
 
     const firstValidationMessage = (errors) => {
@@ -131,7 +132,7 @@ if (toast instanceof HTMLElement) {
 
             cartCount.textContent = String(data.jumlah_item);
             cartLink.setAttribute('aria-label', `Buka keranjang, ${data.jumlah_item} item`);
-            showToast(data.message);
+            showToast(data.message, 'success', menuAddedToastDuration);
         } catch (error) {
             console.error(error);
             showToast('Menu tidak dapat ditambahkan. Silakan coba lagi.', 'warning');
@@ -143,6 +144,6 @@ if (toast instanceof HTMLElement) {
     });
 
     if (!toast.hidden) {
-        dismissTimer = window.setTimeout(dismissToast, 4500);
+        dismissTimer = window.setTimeout(dismissToast, menuAddedToastDuration);
     }
 }

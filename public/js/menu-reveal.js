@@ -49,6 +49,12 @@
     const createObserver = () => new IntersectionObserver((entries) => {
         entries.forEach((entry) => {
             entry.target.classList.toggle('is-visible', entry.isIntersecting);
+            entry.target.classList.toggle(
+                'is-exiting-up',
+                !entry.isIntersecting
+                    && entry.rootBounds !== null
+                    && entry.boundingClientRect.top < entry.rootBounds.top
+            );
         });
     }, {
         rootMargin: '0px',

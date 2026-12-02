@@ -856,8 +856,8 @@ article {
 }
 
 .customer-menu-top-panel,
-.customer-category-navigation-panel,
-.customer-category {
+.customer-restaurant-brand-panel,
+.customer-category-navigation-panel {
     background: rgb(255 255 255 / 54%);
     border: 1px solid rgb(255 255 255 / 88%);
     border-radius: 22px;
@@ -867,6 +867,46 @@ article {
 .customer-menu-top-panel {
     margin-bottom: 14px;
     padding: 12px;
+}
+
+.customer-restaurant-brand-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding: 12px;
+}
+
+.customer-menu-brand {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+}
+
+.customer-restaurant-brand-panel .customer-logo {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    border-radius: 14px;
+    font-size: 20px;
+}
+
+.customer-restaurant-brand-panel .customer-brand {
+    min-width: 0;
+    font-size: 13px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+}
+
+.customer-restaurant-description {
+    margin: 0;
+    color: var(--customer-muted);
+    font-size: 11px;
+    line-height: 1.4;
+    text-align: right;
+    text-wrap: balance;
 }
 
 .customer-menu-top-panel > .customer-message {
@@ -1127,7 +1167,7 @@ article {
 
 .customer-menu-groups {
     display: grid;
-    gap: 14px;
+    gap: 24px;
 }
 
 .customer-menu-search-empty {
@@ -1136,7 +1176,7 @@ article {
 
 .customer-category {
     margin: 0;
-    padding: 14px;
+    padding: 0;
     scroll-margin-top: 16px;
 }
 
@@ -1145,8 +1185,9 @@ article {
 }
 
 .customer-category > h2 {
-    margin: 0 0 10px;
+    margin: 0 0 14px;
     font-size: 18px;
+    text-align: center;
 }
 
 .customer-menu-list,
@@ -1155,6 +1196,10 @@ article {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
+}
+
+.customer-menu-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .customer-menu-card,
@@ -1175,10 +1220,12 @@ article {
 .customer-menu-card {
     position: relative;
     display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
-    align-items: center;
-    gap: 12px;
-    padding-bottom: 72px;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-items: start;
+    gap: 8px;
+    padding: 12px 12px 66px;
+    text-align: center;
     scroll-margin-top: 16px;
 }
 
@@ -1193,10 +1240,14 @@ article {
     transform: translateY(0) scale(1);
 }
 
+.customer-menu-list.has-scroll-reveal .customer-menu-card.is-exiting-up {
+    transform: translateY(-18px) scale(0.98);
+}
+
 .menu-image-placeholder {
     display: grid;
-    width: 64px;
-    height: 64px;
+    width: 72px;
+    height: 72px;
     place-items: center;
     padding: 0;
     color: #796c63;
@@ -1205,13 +1256,19 @@ article {
     font-size: 28px;
 }
 
+.customer-menu-info {
+    width: 100%;
+    min-width: 0;
+}
+
 .customer-menu-info h3 {
     margin: 0;
-    font-size: 16px;
+    font-size: 14px;
+    line-height: 1.3;
 }
 
 .customer-price {
-    margin: 2px 0 4px;
+    margin: 3px 0 0;
     color: var(--customer-muted);
     font-weight: 500;
 }
@@ -1236,8 +1293,8 @@ article {
 
 .menu-add-form {
     position: absolute;
-    right: 14px;
-    bottom: 14px;
+    right: 10px;
+    bottom: 10px;
     width: 44px;
 }
 
@@ -1265,7 +1322,7 @@ article {
     min-height: 44px;
     place-items: center;
     padding: 0;
-    border-radius: 50%;
+    border-radius: 12px;
 }
 
 .menu-add-form[aria-busy="true"] .customer-menu-add-button {
@@ -2991,6 +3048,12 @@ article {
         transform: none;
         transition: none;
     }
+
+    .customer-menu-list.has-scroll-reveal .customer-menu-card.is-exiting-up {
+        opacity: 1;
+        transform: none;
+        transition: none;
+    }
 }
 
 .login-input-control {
@@ -3150,14 +3213,14 @@ article {
     }
 
     .customer-menu-card {
-        grid-template-columns: 54px minmax(0, 1fr);
+        grid-template-columns: minmax(0, 1fr);
         gap: 8px;
-        padding: 12px 12px 72px;
+        padding: 10px 10px 64px;
     }
 
     .menu-image-placeholder {
-        width: 54px;
-        height: 54px;
+        width: 64px;
+        height: 64px;
     }
 
     .staff-header-content {
@@ -3359,11 +3422,13 @@ article {
         padding: 10px;
     }
 
-    .customer-category-navigation-panel {
-        padding: 12px;
+    .customer-restaurant-brand-panel {
+        grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.9fr);
+        gap: 8px;
+        padding: 10px;
     }
 
-    .customer-category {
+    .customer-category-navigation-panel {
         padding: 12px;
     }
 

@@ -21,6 +21,14 @@
         <p data-toast-message>{{ session('menu_added', '') }}</p>
     </div>
 
+    <section class="customer-restaurant-brand-panel" aria-label="Informasi restoran">
+        <div class="customer-menu-brand">
+            <div class="customer-logo" aria-hidden="true">🍽</div>
+            <p class="customer-brand">[NAMA RESTORAN]</p>
+        </div>
+        <p class="customer-restaurant-description">Pilih menu, pesan dari meja.</p>
+    </section>
+
     <section class="customer-menu-top-panel" aria-label="Informasi meja dan pesanan">
         <header class="customer-menu-header">
             <div class="customer-table-info">
