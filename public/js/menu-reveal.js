@@ -21,7 +21,7 @@
     const targetCategoryId = hashTarget?.closest('.customer-category')?.id;
     const currentCategory = categoryLinks.find((link) => link.hash === window.location.hash)
         || categoryLinks.find((link) => link.hash === `#${targetCategoryId}`)
-        || categoryLinks[0];
+        || null;
 
     if (currentCategory) {
         setActiveCategory(currentCategory);

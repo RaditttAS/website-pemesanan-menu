@@ -22,7 +22,7 @@
         const activeLink = categoryLinks.find((link) => link.hash === `#${selectedCategoryId}`)
             || categoryLinks.find((link) => link.hash === window.location.hash)
             || categoryLinks.find((link) => link.hash === `#${targetCategory?.id}`)
-            || categoryLinks[0];
+            || null;
 
         categoryLinks.forEach((link) => {
             const isActive = link === activeLink;

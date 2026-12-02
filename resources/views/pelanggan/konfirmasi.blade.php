@@ -1,6 +1,6 @@
 @extends('layouts.pelanggan')
 
-@section('title', '[NAMA RESTORAN] - Pesanan Dikirim')
+@section('title', 'myResto - Pesanan Dikirim')
 
 @section('content')
     <header class="customer-page-header">

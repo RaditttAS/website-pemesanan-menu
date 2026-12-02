@@ -19,7 +19,7 @@
     @include('partials.toast-notification', ['message' => $toastMessage])
     <header class="login-hero">
         <div class="login-logo" aria-hidden="true">Logo</div>
-        <p class="login-restaurant">[NAMA RESTORAN]</p>
+        <p class="login-restaurant">myResto</p>
         <h1>Masuk Staf</h1>
         <p>Akses area dapur dan keuangan</p>
     </header>

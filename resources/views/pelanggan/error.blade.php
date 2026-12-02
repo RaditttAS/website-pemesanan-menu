@@ -1,6 +1,6 @@
 @extends('layouts.pelanggan')
 
-@section('title', '[NAMA RESTORAN] - QR Meja')
+@section('title', 'myResto - QR Meja')
 
 @section('content')
     <section class="customer-error-card">

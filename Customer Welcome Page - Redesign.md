@@ -1,4 +1,4 @@
-# \[NAMA RESTORAN\]
+# myResto
 
 ## Selamat Datang ...
 

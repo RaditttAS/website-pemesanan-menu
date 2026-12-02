@@ -1,7 +1,7 @@
 @extends('layouts.pelanggan')
 
 @section('body-class', 'customer-welcome-page')
-@section('title', '[NAMA RESTORAN] - Meja '.$meja->nomor_meja)
+@section('title', 'myResto - Meja '.$meja->nomor_meja)
 
 @section('content')
     <section class="customer-welcome-screen">
@@ -35,7 +35,7 @@
                 <path d="M4 8v12m4-12v12M4 14h4v18M35 8v24m-3-24v8a3 3 0 0 0 6 0V8"></path>
             </svg>
             <div class="customer-logo" aria-hidden="true">🍽</div>
-            <p class="customer-brand">[NAMA RESTORAN]</p>
+            <p class="customer-brand">myResto</p>
         </header>
         <div class="customer-welcome-copy">
             <h1 aria-label="Selamat Datang ...">Selamat Datang ...</h1>

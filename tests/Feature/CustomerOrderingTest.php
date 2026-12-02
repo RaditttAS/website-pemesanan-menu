@@ -193,13 +193,13 @@ class CustomerOrderingTest extends TestCase
         $response = $this->get(route('meja.menu.lihat', ['kode_qr' => $meja->kode_qr]));
 
         $response->assertOk()
-            ->assertDontSee('<h1>[NAMA RESTORAN]</h1>', false)
+            ->assertDontSee('<h1>myResto</h1>', false)
             ->assertDontSee('Nomor meja Anda')
             ->assertSee('Meja '.$meja->nomor_meja)
             ->assertSee('aria-label="Buka keranjang, 0 item"', false)
             ->assertSee('<section class="customer-restaurant-brand-panel" aria-label="Informasi restoran">', false)
             ->assertSee('class="customer-logo" aria-hidden="true">🍽</div>', false)
-            ->assertSee('[NAMA RESTORAN]')
+            ->assertSee('myResto')
             ->assertSee('Pilih menu, pesan dari meja.')
             ->assertSee('class="customer-menu-top-panel"', false)
             ->assertSee('class="customer-category-navigation-panel"', false)
