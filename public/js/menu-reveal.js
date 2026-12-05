@@ -39,37 +39,58 @@
         }
     });
 
-    const menuCards = document.querySelectorAll('.customer-menu-card');
+    const revealTargets = document.querySelectorAll(
+        '.customer-menu-card, .customer-cart-card, .customer-cart-category-panel'
+    );
     const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    if (prefersReducedMotion || !('IntersectionObserver' in window) || menuCards.length === 0) {
+    if (prefersReducedMotion || !('IntersectionObserver' in window) || revealTargets.length === 0) {
         return;
     }
 
-    const createObserver = () => new IntersectionObserver((entries) => {
-        entries.forEach((entry) => {
-            entry.target.classList.toggle('is-visible', entry.isIntersecting);
-            entry.target.classList.toggle(
-                'is-exiting-up',
-                !entry.isIntersecting
-                    && entry.rootBounds !== null
-                    && entry.boundingClientRect.top < entry.rootBounds.top
-            );
+    const stickyActions = document.querySelector('.customer-sticky-actions');
+    const getViewportBottom = () => stickyActions instanceof HTMLElement
+        ? Math.max(0, stickyActions.getBoundingClientRect().top)
+        : window.innerHeight;
+    const createObserver = () => {
+        const bottomInset = Math.max(0, window.innerHeight - getViewportBottom());
+
+        return new IntersectionObserver((entries) => {
+            entries.forEach((entry) => {
+                entry.target.classList.toggle('is-visible', entry.isIntersecting);
+                entry.target.classList.toggle(
+                    'is-exiting-up',
+                    !entry.isIntersecting
+                        && entry.rootBounds !== null
+                        && entry.boundingClientRect.top < entry.rootBounds.top
+                );
+            });
+        }, {
+            rootMargin: `0px 0px -${bottomInset}px 0px`,
+            threshold: 0.12,
         });
-    }, {
-        rootMargin: '0px',
-        threshold: 0.12,
-    });
+    };
     let observer = createObserver();
 
-    menuCards.forEach((card) => {
-        const bounds = card.getBoundingClientRect();
+    revealTargets.forEach((target) => {
+        const bounds = target.getBoundingClientRect();
 
-        if (bounds.top < window.innerHeight && bounds.bottom > 0) {
-            card.classList.add('is-visible');
+        if (bounds.top < getViewportBottom() && bounds.bottom > 0) {
+            target.classList.add('is-visible');
         }
 
-        card.closest('.customer-menu-list').classList.add('has-scroll-reveal');
-        observer.observe(card);
+        if (target.matches('.customer-cart-category-panel')) {
+            target.classList.add('has-scroll-reveal');
+        } else {
+            target.closest('.customer-menu-list, .customer-cart-list').classList.add('has-scroll-reveal');
+        }
+
+        observer.observe(target);
     });
+
+    window.addEventListener('resize', () => {
+        observer.disconnect();
+        observer = createObserver();
+        revealTargets.forEach((target) => observer.observe(target));
+    }, { passive: true });
 })();

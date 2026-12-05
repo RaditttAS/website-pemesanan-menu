@@ -29,11 +29,18 @@ class KeranjangController extends Controller
             $keranjangService->bersihkan($request->session(), $kode_qr);
         }
 
+        $rincian = $keranjangService->rincian($request->session(), $kode_qr);
+        $kelompokKategori = collect($rincian['items'])
+            ->groupBy(fn (array $item) => $item['id_kategori'] ?? 'tanpa-kategori')
+            ->map(fn ($items) => $items->sortBy('nama_menu')->values())
+            ->sortBy(fn ($items) => mb_strtolower($items->first()['nama_kategori']));
+
         return view('pelanggan.keranjang', [
             'kodeQr' => $kode_qr,
             'meja' => $hasil['meja'],
             'sesiDitutup' => $sesiDitutup,
-            'rincian' => $keranjangService->rincian($request->session(), $kode_qr),
+            'rincian' => $rincian,
+            'kelompokKategori' => $kelompokKategori,
         ]);
     }
 

@@ -116,6 +116,8 @@ class KeranjangService
 
             $items[] = [
                 'id_menu' => (int) $idMenu,
+                'id_kategori' => $kategori?->id_kategori,
+                'nama_kategori' => $kategori?->nama_kategori ?? 'Kategori tidak tersedia',
                 'menu' => $menu,
                 'nama_menu' => $menu?->nama_menu ?? 'Menu tidak tersedia',
                 'jumlah' => $jumlah,

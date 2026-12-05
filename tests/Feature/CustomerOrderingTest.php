@@ -189,7 +189,8 @@ class CustomerOrderingTest extends TestCase
             ->assertSee('images/hero-makanan.png')
             ->assertSee('Nasi dengan daging panggang dan sayuran, disajikan bersama acar dan sambal.')
             ->assertDontSee('Foto hidangan akan ditampilkan di sini')
-            ->assertSee('Pesan Sekarang');
+            ->assertSee('Pesan Sekarang')
+            ->assertSee('href="'.route('meja.menu.lihat', ['kode_qr' => $meja->kode_qr], false).'"', false);
         $response = $this->get(route('meja.menu.lihat', ['kode_qr' => $meja->kode_qr]));
 
         $response->assertOk()
@@ -231,6 +232,18 @@ class CustomerOrderingTest extends TestCase
             ->assertDontSee('availability-label', false)
             ->assertDontSee('Kategori nonaktif')
             ->assertDontSee('Menu Kategori Nonaktif');
+    }
+
+    public function test_welcome_call_to_action_uses_a_relative_menu_url(): void
+    {
+        $meja = $this->buatMeja();
+
+        $this->get(route('meja.menu', ['kode_qr' => $meja->kode_qr]))
+            ->assertOk()
+            ->assertSee('href="/meja/'.$meja->kode_qr.'/menu"', false);
+
+        $this->get(route('meja.menu.lihat', ['kode_qr' => $meja->kode_qr]))
+            ->assertOk();
     }
 
     public function test_welcome_hero_images_use_identical_square_dimensions(): void
@@ -414,6 +427,75 @@ class CustomerOrderingTest extends TestCase
         $this->assertDatabaseCount('sesi_meja', 0);
         $this->assertDatabaseCount('pesanan', 0);
         $this->assertDatabaseCount('detail_pesanan', 0);
+    }
+
+    public function test_empty_cart_shows_cart_illustration_and_menu_call_to_action(): void
+    {
+        $meja = $this->buatMeja();
+        $this->get(route('meja.menu', ['kode_qr' => $meja->kode_qr]));
+
+        $this->get(route('meja.keranjang.index', ['kode_qr' => $meja->kode_qr]))
+            ->assertOk()
+            ->assertSee('class="customer-cart-empty-icon"', false)
+            ->assertSee('Keranjang Anda masih kosong')
+            ->assertSee('href="'.route('meja.menu.lihat', ['kode_qr' => $meja->kode_qr]).'"', false)
+            ->assertSee('Pesan Sekarang')
+            ->assertDontSee('Kirim Pesanan')
+            ->assertDontSee('Lanjut Memilih Menu');
+    }
+
+    public function test_cart_total_is_inside_sticky_actions_above_submit_button(): void
+    {
+        $meja = $this->buatMeja();
+        $kategori = $this->buatKategori();
+        $menu = $this->buatMenu($kategori, 'Menu Total Uji', '15000.00');
+        $this->get(route('meja.menu', ['kode_qr' => $meja->kode_qr]));
+        $this->post(route('meja.keranjang.store', ['kode_qr' => $meja->kode_qr]), [
+            'id_menu' => $menu->id_menu,
+        ]);
+
+        $response = $this->get(route('meja.keranjang.index', ['kode_qr' => $meja->kode_qr]))
+            ->assertOk()
+            ->assertSee('class="menu-image-placeholder customer-cart-image-placeholder"', false)
+            ->assertSee('class="customer-unit-price">Rp 15.000', false)
+            ->assertSee('class="customer-subtotal">Rp 15.000', false);
+        $html = $response->getContent();
+
+        $footerPosition = strpos($html, '<footer class="customer-sticky-actions customer-actions');
+        $totalPosition = strpos($html, 'aria-label="Total pesanan"');
+        $submitPosition = strpos($html, 'Kirim Pesanan');
+
+        $this->assertNotFalse($footerPosition);
+        $this->assertNotFalse($totalPosition);
+        $this->assertNotFalse($submitPosition);
+        $this->assertLessThan($totalPosition, $footerPosition);
+        $this->assertLessThan($submitPosition, $totalPosition);
+    }
+
+    public function test_cart_items_are_grouped_in_separate_category_panels(): void
+    {
+        $meja = $this->buatMeja();
+        $kategoriMakanan = $this->buatKategori('Makanan');
+        $kategoriMinuman = $this->buatKategori('Minuman');
+        $menuMakanan = $this->buatMenu($kategoriMakanan, 'Nasi Uji', '12000.00');
+        $menuMinuman = $this->buatMenu($kategoriMinuman, 'Teh Uji', '5000.00');
+        $this->get(route('meja.menu', ['kode_qr' => $meja->kode_qr]));
+
+        foreach ([$menuMakanan, $menuMinuman] as $menu) {
+            $this->post(route('meja.keranjang.store', ['kode_qr' => $meja->kode_qr]), [
+                'id_menu' => $menu->id_menu,
+            ]);
+        }
+
+        $this->get(route('meja.keranjang.index', ['kode_qr' => $meja->kode_qr]))
+            ->assertOk()
+            ->assertSee('class="customer-category customer-cart-category-panel" id="keranjang-kategori-'.$kategoriMakanan->id_kategori.'"', false)
+            ->assertSee('class="customer-category customer-cart-category-panel" id="keranjang-kategori-'.$kategoriMinuman->id_kategori.'"', false)
+            ->assertSee('js/menu-reveal.js')
+            ->assertSee('Makanan')
+            ->assertSee('Nasi Uji')
+            ->assertSee('Minuman')
+            ->assertSee('Teh Uji');
     }
 
     public function test_order_rechecks_menu_availability_and_table_status(): void
