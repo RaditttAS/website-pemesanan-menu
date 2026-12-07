@@ -1,24 +1,57 @@
-*.log
-.DS_Store
+# Environment and secrets
 .env
 .env.backup
 .env.production
-.phpactor.json
+.env.testing
+.env.staging
+/auth.json
+
+# Dependencies
+/vendor
+/node_modules
+
+# Build files
+/public/build
+/public/hot
+
+# Generated public storage
+/public/storage
+
+# Database files
+/database/*.sqlite
+/database/*.sqlite-*
+
+# Laravel runtime files
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/framework/testing/*
+/storage/logs/*
+/storage/app/private/*
+
+# Laravel generated files
+/storage/*.key
+/storage/pail
+
+# PHPUnit
 .phpunit.result.cache
+/.phpunit.cache
+
+# IDE and editor
 /.fleet
 /.idea
 /.nova
-/.phpunit.cache
 /.vscode
 /.zed
-/auth.json
-/node_modules
-/public/build
-/public/hot
-/public/storage
-/storage/*.key
-/storage/pail
-/vendor
+/.phpactor.json
+
+# Logs
+*.log
+
+# Operating system
+.DS_Store
+Thumbs.db
+
+# Other
 Homestead.json
 Homestead.yaml
-Thumbs.db
