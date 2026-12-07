@@ -1,5 +1,6 @@
 # Website Pemesanan Menu Restoran
 
+
 Aplikasi pemesanan menu restoran berbasis **website mobile-only** yang membantu pelanggan memesan makanan, minuman, dan snack melalui QR Code pada meja. Sistem juga menyediakan halaman operasional untuk Admin Dapur dan Admin Keuangan agar pemrosesan pesanan, pengelolaan menu, pencatatan pembayaran, penutupan sesi meja, serta pemantauan penjualan dapat dilakukan secara terstruktur.
 
 Aplikasi dibangun menggunakan **Laravel 12**, **PHP 8.2 atau lebih baru**, dan **MySQL**. Antarmuka diakses melalui peramban ponsel; aplikasi ini bukan aplikasi native Android/iOS dan tidak menyediakan versi desktop terpisah.
