@@ -44,16 +44,24 @@
 
     @if ($rincian['items'] === [])
         <section class="customer-cart-empty-state" aria-labelledby="customer-cart-empty-title">
-            <svg class="customer-cart-empty-icon" aria-hidden="true" viewBox="0 0 160 120" fill="none" stroke-linecap="round" stroke-linejoin="round">
-                <path class="customer-cart-empty-frame" d="M20 17h15l14 58a10 10 0 0 0 10 8h52"></path>
-                <path class="customer-cart-empty-basket" d="M42 31h96l-9 38a8 8 0 0 1-8 6H51"></path>
-                <path class="customer-cart-empty-basket-detail" d="m61 41 5 25m16-25 4 25m16-25 2 25m16-25-1 25"></path>
-                <circle class="customer-cart-empty-wheel" cx="70" cy="96" r="9"></circle>
-                <circle class="customer-cart-empty-wheel" cx="118" cy="96" r="9"></circle>
-                <path class="customer-cart-empty-ground" d="M34 111h103"></path>
-            </svg>
-            <h2 id="customer-cart-empty-title">Keranjang Anda masih kosong</h2>
-            <p>Yuk, pilih menu favoritmu untuk mulai memesan.</p>
+            <div class="customer-cart-empty-content">
+                <svg class="customer-cart-empty-icon" aria-hidden="true" viewBox="0 0 160 120" fill="none" stroke-linecap="round" stroke-linejoin="round">
+                    <path class="customer-cart-empty-frame" d="M20 17h15l14 58a10 10 0 0 0 10 8h52"></path>
+                    <path class="customer-cart-empty-basket" d="M42 31h96l-9 38a8 8 0 0 1-8 6H51"></path>
+                    <path class="customer-cart-empty-basket-detail" d="m61 41 5 25m16-25 4 25m16-25 2 25m16-25-1 25"></path>
+                    <g class="customer-cart-empty-wheel-group">
+                        <circle class="customer-cart-empty-wheel" cx="70" cy="96" r="9"></circle>
+                        <path class="customer-cart-empty-wheel-spokes" d="M70 91v10m-5-5h10"></path>
+                    </g>
+                    <g class="customer-cart-empty-wheel-group">
+                        <circle class="customer-cart-empty-wheel" cx="118" cy="96" r="9"></circle>
+                        <path class="customer-cart-empty-wheel-spokes" d="M118 91v10m-5-5h10"></path>
+                    </g>
+                    <path class="customer-cart-empty-ground" d="M34 111h103"></path>
+                </svg>
+                <h2 id="customer-cart-empty-title">Keranjang Anda masih kosong</h2>
+                <p>Yuk, pilih menu favoritmu untuk mulai memesan.</p>
+            </div>
         </section>
     @else
         <div class="customer-menu-groups customer-cart-groups">
@@ -68,35 +76,36 @@
                                     <div class="customer-cart-heading">
                                         <div class="customer-cart-item-info">
                                             <h3>{{ $item['nama_menu'] }}</h3>
-                                            <span class="customer-unit-price">{{ \App\Support\Format::rupiahDariSen($item['harga_sen']) }}</span>
                                             @if (! $item['tersedia'])
                                                 <p class="availability-label">Menu tidak tersedia. Hapus item ini untuk melanjutkan.</p>
                                             @endif
                                         </div>
-                                        <strong class="customer-subtotal">{{ \App\Support\Format::rupiahDariSen($item['subtotal_sen']) }}</strong>
                                     </div>
-                                    <div class="customer-cart-controls">
-                                        @if ($item['jumlah'] === 1)
-                                            <form method="POST" action="{{ route('meja.keranjang.destroy', ['kode_qr' => $kodeQr, 'id_menu' => $item['id_menu']]) }}">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button class="quantity-button" type="submit" aria-label="Kurangi atau hapus {{ $item['nama_menu'] }}">&minus;</button>
-                                            </form>
-                                        @else
+                                    <div class="customer-cart-summary">
+                                        <strong class="customer-subtotal">{{ \App\Support\Format::rupiahDariSen($item['subtotal_sen']) }}</strong>
+                                        <div class="customer-cart-controls">
+                                            @if ($item['jumlah'] === 1)
+                                                <form method="POST" action="{{ route('meja.keranjang.destroy', ['kode_qr' => $kodeQr, 'id_menu' => $item['id_menu']]) }}">
+                                                    @csrf
+                                                    @method('DELETE')
+                                                    <button class="quantity-button" type="submit" aria-label="Kurangi atau hapus {{ $item['nama_menu'] }}">&minus;</button>
+                                                </form>
+                                            @else
+                                                <form method="POST" action="{{ route('meja.keranjang.update', ['kode_qr' => $kodeQr, 'id_menu' => $item['id_menu']]) }}">
+                                                    @csrf
+                                                    @method('PATCH')
+                                                    <input type="hidden" name="jumlah" value="{{ $item['jumlah'] - 1 }}">
+                                                    <button class="quantity-button" type="submit" aria-label="Kurangi {{ $item['nama_menu'] }}">&minus;</button>
+                                                </form>
+                                            @endif
+                                            <span class="quantity-value">{{ $item['jumlah'] }}</span>
                                             <form method="POST" action="{{ route('meja.keranjang.update', ['kode_qr' => $kodeQr, 'id_menu' => $item['id_menu']]) }}">
                                                 @csrf
                                                 @method('PATCH')
-                                                <input type="hidden" name="jumlah" value="{{ $item['jumlah'] - 1 }}">
-                                                <button class="quantity-button" type="submit" aria-label="Kurangi {{ $item['nama_menu'] }}">&minus;</button>
+                                                <input type="hidden" name="jumlah" value="{{ min(99, $item['jumlah'] + 1) }}">
+                                                <button class="quantity-button" type="submit" aria-label="Tambah {{ $item['nama_menu'] }}" @disabled($item['jumlah'] >= 99 || ! $item['tersedia'])>+</button>
                                             </form>
-                                        @endif
-                                        <span class="quantity-value">{{ $item['jumlah'] }}</span>
-                                        <form method="POST" action="{{ route('meja.keranjang.update', ['kode_qr' => $kodeQr, 'id_menu' => $item['id_menu']]) }}">
-                                            @csrf
-                                            @method('PATCH')
-                                            <input type="hidden" name="jumlah" value="{{ min(99, $item['jumlah'] + 1) }}">
-                                            <button class="quantity-button" type="submit" aria-label="Tambah {{ $item['nama_menu'] }}" @disabled($item['jumlah'] >= 99 || ! $item['tersedia'])>+</button>
-                                        </form>
+                                        </div>
                                     </div>
                                 </div>
                             </article>
@@ -118,8 +127,8 @@
                 </svg>
             </a>
         @else
-            <section class="customer-total customer-cart-total" aria-label="Total pesanan">
-                <span>Total pesanan</span>
+            <section class="customer-total customer-cart-total" aria-label="Harga Total">
+                <span>Harga Total :</span>
                 <strong>{{ \App\Support\Format::rupiahDariSen($rincian['total_sen']) }}</strong>
             </section>
             <form method="POST" action="{{ route('meja.pesanan.store', ['kode_qr' => $kodeQr]) }}">

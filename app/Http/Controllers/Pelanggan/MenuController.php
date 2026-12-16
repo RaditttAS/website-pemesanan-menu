@@ -42,7 +42,7 @@ class MenuController extends Controller
     ): View {
         $sesi = $sesiMejaService->sesiUntukStatus($hasil['meja'], $hasil['konteks']);
         $sesiDitutup = $sesi !== null && $sesi->status_sesi === 'ditutup';
-        $jumlahPesananSesi = $sesi !== null && $sesi->status_sesi === 'aktif'
+        $jumlahPesananSesi = $sesi !== null
             ? $sesi->pesanan()->count()
             : 0;
 

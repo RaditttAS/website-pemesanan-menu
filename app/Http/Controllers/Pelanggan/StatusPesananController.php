@@ -9,6 +9,7 @@ use App\Services\SesiMejaService;
 use App\Support\Format;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
@@ -90,7 +91,7 @@ class StatusPesananController extends Controller
         }
 
         return Pesanan::query()
-            ->with(['detailPesanan.menu'])
+            ->with(['detailPesanan.menu.kategori'])
             ->where('id_sesi', $sesi->id_sesi)
             ->orderByDesc('waktu_pesan')
             ->orderByDesc('id_pesanan')
@@ -121,6 +122,13 @@ class StatusPesananController extends Controller
         return [
             'id_pesanan' => (int) $pesanan->id_pesanan,
             'waktu_pesan' => Format::tanggalWaktu($pesanan->waktu_pesan),
+            'waktu_pesan_jam' => Carbon::parse($pesanan->waktu_pesan)->format('H:i'),
+            'waktu_diproses' => $pesanan->waktu_diproses === null
+                ? null
+                : Carbon::parse($pesanan->waktu_diproses)->format('H:i'),
+            'waktu_selesai' => $pesanan->waktu_selesai === null
+                ? null
+                : Carbon::parse($pesanan->waktu_selesai)->format('H:i'),
             'status_pesanan' => $status,
             'status_label' => self::STATUS_LABEL[$status] ?? $status,
             'alasan' => $alasan,
@@ -134,6 +142,8 @@ class StatusPesananController extends Controller
                 ),
             'total' => Format::rupiah($pesanan->total_pesanan),
             'items' => $pesanan->detailPesanan->map(fn ($detail): array => [
+                'id_kategori' => $detail->menu?->id_kategori,
+                'nama_kategori' => $detail->menu?->kategori?->nama_kategori ?? 'Kategori lainnya',
                 'nama_menu' => $detail->menu?->nama_menu ?? 'Menu tidak tersedia',
                 'jumlah' => (int) $detail->jumlah,
                 'subtotal' => Format::rupiahDariSen(

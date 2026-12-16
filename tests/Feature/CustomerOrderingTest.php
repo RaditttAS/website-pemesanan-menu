@@ -56,6 +56,8 @@ class CustomerOrderingTest extends TestCase
             $table->unsignedInteger('id_sesi');
             $table->unsignedInteger('id_pengguna_pengubah')->nullable();
             $table->dateTime('waktu_pesan');
+            $table->dateTime('waktu_diproses')->nullable();
+            $table->dateTime('waktu_selesai')->nullable();
             $table->string('status_pesanan', 20)->default('menunggu');
             $table->string('alasan_pembatalan', 255)->nullable();
             $table->decimal('total_pesanan', 12, 2)->default(0);
@@ -436,6 +438,7 @@ class CustomerOrderingTest extends TestCase
 
         $this->get(route('meja.keranjang.index', ['kode_qr' => $meja->kode_qr]))
             ->assertOk()
+            ->assertSee('class="customer-cart-empty-content"', false)
             ->assertSee('class="customer-cart-empty-icon"', false)
             ->assertSee('Keranjang Anda masih kosong')
             ->assertSee('href="'.route('meja.menu.lihat', ['kode_qr' => $meja->kode_qr]).'"', false)
@@ -551,15 +554,31 @@ class CustomerOrderingTest extends TestCase
         ])->assertRedirect(route('meja.pesanan.konfirmasi', [
             'kode_qr' => $meja->kode_qr,
             'id_pesanan' => 1,
-        ]));
+        ]))->assertSessionHas('order_sent', 'Pesanan berhasil dikirim');
 
         $pesananPertama = Pesanan::query()->firstOrFail();
         $this->get(route('meja.pesanan.konfirmasi', [
             'kode_qr' => $meja->kode_qr,
             'id_pesanan' => $pesananPertama->id_pesanan,
         ]))->assertOk()
-            ->assertSee('Pesanan #1 diteruskan ke dapur')
-            ->assertSee('Lihat Status Pesanan');
+            ->assertSee('Rincian Pesanan:')
+            ->assertSee('class="customer-menu-overview-panel customer-cart-overview-panel customer-confirmation-overview-panel"', false)
+            ->assertSee('class="customer-menu-top-panel customer-cart-top-panel"', false)
+            ->assertDontSee('customer-header-icon-button', false)
+            ->assertSee('class="customer-toast customer-toast--success is-visible"', false)
+            ->assertSee('data-duration="4500"', false)
+            ->assertSee('role="status"', false)
+            ->assertSee('aria-live="polite"', false)
+            ->assertSee('Pesanan berhasil dikirim')
+            ->assertSee('Total Harga:')
+            ->assertSee('customer-confirmation-total-divider', false)
+            ->assertSee('class="customer-confirmation-total"', false)
+            ->assertSee('class="customer-confirmation-actions customer-actions"', false)
+            ->assertDontSee('Meja '.$meja->nomor_meja)
+            ->assertDontSee('Pesanan #1 diteruskan ke dapur')
+            ->assertSee('class="customer-button customer-confirmation-action"', false)
+            ->assertSee('Lihat Status Pesanan')
+            ->assertDontSee('customer-sticky-actions', false);
         $this->get(route('meja.pesanan.konfirmasi', [
             'kode_qr' => $meja->kode_qr,
             'id_pesanan' => 999,
@@ -698,6 +717,44 @@ class CustomerOrderingTest extends TestCase
 
         $response->assertOk()
             ->assertSee('Pesanan #'.$orders[3]->id_pesanan)
+            ->assertSee('<div class="customer-order-info">', false)
+            ->assertSee('<div class="order-progress-card">', false)
+            ->assertSee('data-order-menu-button', false)
+            ->assertSee('Lihat Menu')
+            ->assertSee('<header class="customer-order-dialog-header">', false)
+            ->assertDontSee('customer-order-menu-heading-card', false)
+            ->assertSee('<template data-order-menu-template>', false)
+            ->assertSee('<div class="customer-order-details">', false)
+            ->assertSee('id="customer-order-menu-dialog"', false)
+            ->assertSee('<footer class="customer-order-menu-footer">', false)
+            ->assertSee('data-order-menu-total', false)
+            ->assertSee('data-order-menu-close', false)
+            ->assertDontSee('Rincian menu dikelompokkan berdasarkan kategori.')
+            ->assertDontSee('aria-describedby="customer-order-menu-dialog-description"', false)
+            ->assertSee('customer-status-order-groups', false)
+            ->assertSee('<section class="customer-category customer-cart-category-panel">', false)
+            ->assertSee('<article class="customer-cart-card customer-confirmation-item">', false)
+            ->assertSee('class="customer-confirmation-quantity"', false)
+            ->assertSee('class="customer-order-session-note"', false)
+            ->assertSee('customer-order-session-icon', false)
+            ->assertSee('Tersedia selama sesi meja masih aktif')
+            ->assertSeeInOrder([
+                '<div class="customer-order-info">',
+                '<div class="customer-order-heading">',
+                '<p class="customer-order-time">',
+                'data-order-menu-button',
+                '<template data-order-menu-template>',
+                '<div class="customer-order-details">',
+                '<div class="customer-menu-groups customer-cart-groups customer-status-order-groups">',
+                '<section class="customer-category customer-cart-category-panel">',
+                '<div class="customer-cart-list">',
+                '<article class="customer-cart-card customer-confirmation-item">',
+                '<div class="menu-image-placeholder customer-cart-image-placeholder"',
+                '<h3>',
+                '<strong class="customer-subtotal">',
+                '<span class="customer-confirmation-quantity"',
+                '<div class="customer-order-total">',
+            ], false)
             ->assertSee('Ditolak')
             ->assertSee('class="order-status order-status--ditolak"', false)
             ->assertSee('Pesanan #'.$orders[3]->id_pesanan.' ditolak. Alasan: Menu habis.')
@@ -714,6 +771,8 @@ class CustomerOrderingTest extends TestCase
         $polling = $this->getJson(route('meja.status.data', ['kode_qr' => $meja->kode_qr]));
         $polling->assertOk()
             ->assertJsonPath('total_valid_sen', 600000)
+            ->assertJsonPath('orders.0.items.0.id_kategori', $kategori->id_kategori)
+            ->assertJsonPath('orders.0.items.0.nama_kategori', $kategori->nama_kategori)
             ->assertJsonPath('session_closed', false);
 
         $this->assertCount(5, $polling->json('orders'));
@@ -745,11 +804,126 @@ class CustomerOrderingTest extends TestCase
         $response = $this->get(route('meja.status', ['kode_qr' => $meja->kode_qr]));
 
         $response->assertOk()
-            ->assertSee('class="order-progress"', false)
+            ->assertSee('class="order-progress order-progress--single"', false)
+            ->assertSee('class="order-progress-description"', false)
+            ->assertSee('<strong>Selesai</strong>', false)
+            ->assertDontSee('<strong>Menunggu</strong>', false)
+            ->assertDontSee('<strong>Diproses</strong>', false)
+            ->assertDontSee('Waktu belum tercatat')
             ->assertDontSee('class="order-status order-status--selesai"', false);
 
-        $this->assertSame(3, substr_count($response->getContent(), '<li class="is-done">'));
-        $this->assertSame(3, substr_count($response->getContent(), '<span>✓</span>'));
+        $this->assertSame(1, substr_count($response->getContent(), 'class="is-done'));
+        $this->assertSame(0, substr_count($response->getContent(), 'is-icon-only'));
+        $this->assertSame(0, substr_count($response->getContent(), 'class="order-progress-time"'));
+        $this->assertSame(
+            1,
+            substr_count($response->getContent(), '<span class="order-progress-icon" aria-hidden="true">')
+        );
+    }
+
+    public function test_status_progress_and_polling_include_recorded_transition_times_only(): void
+    {
+        $meja = $this->buatMeja();
+        $sesi = $this->buatSesi($meja);
+        $pesananSelesai = $this->buatPesanan($sesi, 'selesai', '1000.00');
+        $waktuDiproses = now()->subMinutes(5)->startOfSecond();
+        $waktuSelesai = now()->startOfSecond();
+        $pesananSelesai->waktu_diproses = $waktuDiproses;
+        $pesananSelesai->waktu_selesai = $waktuSelesai;
+        $pesananSelesai->save();
+        $pesananDiproses = $this->buatPesanan($sesi, 'diproses', '1000.00');
+        $pesananDiproses->waktu_diproses = $waktuDiproses;
+        $pesananDiproses->save();
+        $pesananMenunggu = $this->buatPesanan($sesi, 'menunggu', '1000.00');
+        $waktuMenunggu = \Illuminate\Support\Carbon::parse($pesananMenunggu->waktu_pesan);
+        $this->get(route('meja.menu', ['kode_qr' => $meja->kode_qr]));
+
+        $page = $this->get(route('meja.status', ['kode_qr' => $meja->kode_qr]));
+        $page->assertOk()->assertDontSee('Waktu belum tercatat');
+        $html = $page->getContent();
+
+        $this->assertSame(1, substr_count($html, '<strong>Menunggu</strong>'));
+        $this->assertSame(1, substr_count($html, '<strong>Diproses</strong>'));
+        $this->assertSame(1, substr_count($html, '<strong>Selesai</strong>'));
+        $this->assertSame(3, substr_count($html, 'class="order-progress-description"'));
+        $this->assertSame(3, substr_count($html, 'class="order-progress-time"'));
+        $this->assertStringContainsString(
+            '<p class="customer-order-time">'.Format::tanggalWaktu($pesananSelesai->waktu_pesan).'</p>',
+            $html
+        );
+        $this->assertStringContainsString(
+            '>'.$waktuSelesai->format('H:i').'</time>',
+            $html
+        );
+        $this->assertStringContainsString(
+            '>'.$waktuDiproses->format('H:i').'</time>',
+            $html
+        );
+        $this->assertStringContainsString(
+            '>'.$waktuMenunggu->format('H:i').'</time>',
+            $html
+        );
+
+        $dataPesanan = $this->getJson(route('meja.status.data', ['kode_qr' => $meja->kode_qr]))
+            ->assertOk()
+            ->json('orders');
+        $dataSelesai = collect($dataPesanan)->firstWhere('id_pesanan', $pesananSelesai->id_pesanan);
+        $dataDiproses = collect($dataPesanan)->firstWhere('id_pesanan', $pesananDiproses->id_pesanan);
+        $dataMenunggu = collect($dataPesanan)->firstWhere('id_pesanan', $pesananMenunggu->id_pesanan);
+
+        $this->assertSame($waktuDiproses->format('H:i'), $dataSelesai['waktu_diproses']);
+        $this->assertSame($waktuSelesai->format('H:i'), $dataSelesai['waktu_selesai']);
+        $this->assertSame($waktuDiproses->format('H:i'), $dataDiproses['waktu_diproses']);
+        $this->assertSame($waktuMenunggu->format('H:i'), $dataMenunggu['waktu_pesan_jam']);
+        $this->assertNull($dataMenunggu['waktu_diproses']);
+        $this->assertNull($dataMenunggu['waktu_selesai']);
+    }
+
+    public function test_all_active_orders_show_only_the_current_progress_step_without_connectors(): void
+    {
+        $meja = $this->buatMeja();
+        $sesi = $this->buatSesi($meja);
+        $pesananPerStatus = [
+            [
+                'pesanan' => $this->buatPesanan($sesi, 'menunggu', '1000.00'),
+                'label' => 'Menunggu',
+                'label_lain' => ['Diproses', 'Selesai'],
+            ],
+            [
+                'pesanan' => $this->buatPesanan($sesi, 'diproses', '1000.00'),
+                'label' => 'Diproses',
+                'label_lain' => ['Menunggu', 'Selesai'],
+            ],
+            [
+                'pesanan' => $this->buatPesanan($sesi, 'selesai', '1000.00'),
+                'label' => 'Selesai',
+                'label_lain' => ['Menunggu', 'Diproses'],
+            ],
+        ];
+        $this->get(route('meja.menu', ['kode_qr' => $meja->kode_qr]));
+
+        $html = $this->get(route('meja.status', ['kode_qr' => $meja->kode_qr]))
+            ->assertOk()
+            ->getContent();
+
+        foreach ($pesananPerStatus as $item) {
+            $jumlahKartuCocok = preg_match(
+                '/<article class="customer-order-card" data-order-id="'.$item['pesanan']->id_pesanan.'">(.*?)<div class="customer-order-details">/s',
+                $html,
+                $kartu
+            );
+            $this->assertSame(1, $jumlahKartuCocok);
+            $this->assertStringContainsString('order-progress order-progress--single', $kartu[1]);
+            $this->assertSame(1, substr_count($kartu[1], '<li'));
+            $this->assertSame(1, substr_count($kartu[1], 'class="order-progress-description"'));
+            $this->assertSame(1, substr_count($kartu[1], '<span class="order-progress-icon" aria-hidden="true">'));
+            $this->assertSame(1, substr_count($kartu[1], 'class="order-progress-card"'));
+            $this->assertStringContainsString('<strong>'.$item['label'].'</strong>', $kartu[1]);
+
+            foreach ($item['label_lain'] as $labelLain) {
+                $this->assertStringNotContainsString('<strong>'.$labelLain.'</strong>', $kartu[1]);
+            }
+        }
     }
 
     public function test_active_order_status_is_an_icon_button_in_the_menu_header(): void
@@ -771,14 +945,30 @@ class CustomerOrderingTest extends TestCase
             ->assertSee('class="customer-header-count" data-cart-count aria-hidden="true">0</span>', false);
     }
 
-    public function test_status_without_a_session_displays_the_empty_order_message(): void
+    public function test_status_without_a_session_shows_empty_message_and_order_now_action(): void
     {
         $meja = $this->buatMeja();
 
         $this->get(route('meja.menu', ['kode_qr' => $meja->kode_qr]));
 
+        $this->get(route('meja.menu.lihat', ['kode_qr' => $meja->kode_qr]))
+            ->assertOk()
+            ->assertSee('class="customer-header-icon-button customer-status-button"', false)
+            ->assertSee('href="'.route('meja.status', ['kode_qr' => $meja->kode_qr]).'"', false)
+            ->assertSee('aria-label="Lihat status pesanan, 0 pesanan"', false)
+            ->assertSee('class="customer-header-count" data-order-count aria-hidden="true">0</span>', false);
+
         $this->get(route('meja.status', ['kode_qr' => $meja->kode_qr]))
             ->assertOk()
+            ->assertSee('class="customer-cart-empty-state"', false)
+            ->assertSee('<rect x="8" y="2" width="8" height="4" rx="1"></rect>', false)
+            ->assertSee('Belum Ada Pesanan')
+            ->assertSee('aria-label="Kembali ke menu"', false)
+            ->assertSee('Pesan Sekarang')
+            ->assertSee('data-empty-actions', false)
+            ->assertSee('data-status-content', false)
+            ->assertSee('data-order-actions', false)
+            ->assertDontSee('Meja '.$meja->nomor_meja)
             ->assertSee('Belum ada pesanan. Silakan pilih menu dan kirim pesanan Anda.');
     }
 
@@ -787,6 +977,54 @@ class CustomerOrderingTest extends TestCase
         $this->assertSame(123456, Format::desimalKeSen('1234.56'));
         $this->assertSame('Rp 1.234,56', Format::rupiah('1234.56'));
         $this->assertSame('3703.68', Format::senKeDesimal(370368));
+    }
+
+    public function test_confirmation_groups_order_items_by_category_without_quantity_controls(): void
+    {
+        $meja = $this->buatMeja();
+        $kategoriMakanan = $this->buatKategori('Makanan');
+        $kategoriMinuman = $this->buatKategori('Minuman');
+        $menuMakanan = $this->buatMenu($kategoriMakanan, 'Nasi Uji', '12000.00');
+        $menuMinuman = $this->buatMenu($kategoriMinuman, 'Teh Uji', '5000.00');
+        $this->get(route('meja.menu', ['kode_qr' => $meja->kode_qr]));
+
+        foreach ([$menuMakanan, $menuMinuman] as $menu) {
+            $this->post(route('meja.keranjang.store', ['kode_qr' => $meja->kode_qr]), [
+                'id_menu' => $menu->id_menu,
+            ]);
+        }
+
+        $this->patch(route('meja.keranjang.update', [
+            'kode_qr' => $meja->kode_qr,
+            'id_menu' => $menuMakanan->id_menu,
+        ]), ['jumlah' => 2]);
+
+        $this->post(route('meja.pesanan.store', ['kode_qr' => $meja->kode_qr]));
+
+        $this->get(route('meja.pesanan.konfirmasi', [
+            'kode_qr' => $meja->kode_qr,
+            'id_pesanan' => 1,
+        ]))
+            ->assertOk()
+            ->assertSee('Pesanan per Kategori')
+            ->assertSee('href="#pesanan-kategori-'.$kategoriMakanan->id_kategori.'"', false)
+            ->assertSee('href="#pesanan-kategori-'.$kategoriMinuman->id_kategori.'"', false)
+            ->assertSee('class="category-chip-icon customer-cart-category-count" aria-hidden="true">2</span>', false)
+            ->assertSee('class="category-chip-icon customer-cart-category-count" aria-hidden="true">1</span>', false)
+            ->assertSee('class="menu-image-placeholder customer-cart-image-placeholder"', false)
+            ->assertSee('class="customer-confirmation-quantity" aria-label="Jumlah item dipesan: 2">x2</span>', false)
+            ->assertSee('class="customer-confirmation-quantity" aria-label="Jumlah item dipesan: 1">x1</span>', false)
+            ->assertSeeInOrder([
+                $kategoriMakanan->nama_kategori,
+                'Nasi Uji',
+                'Rp 24.000',
+                $kategoriMinuman->nama_kategori,
+                'Teh Uji',
+                'Rp 5.000',
+            ])
+            ->assertSee('Rp 29.000')
+            ->assertDontSee('Pesanan Anda sudah tercatat. Pantau statusnya melalui halaman status pesanan.')
+            ->assertDontSee('quantity-button', false);
     }
 
     private function buatMeja(int $statusAktif = 1): Meja

@@ -76,7 +76,7 @@ class PesananController extends Controller
         return redirect()->route('meja.pesanan.konfirmasi', [
             'kode_qr' => $kode_qr,
             'id_pesanan' => $pesanan->id_pesanan,
-        ]);
+        ])->with('order_sent', 'Pesanan berhasil dikirim');
     }
 
     public function konfirmasi(
@@ -91,14 +91,23 @@ class PesananController extends Controller
         abort_if($sesiRef === null, 404);
 
         $pesanan = Pesanan::query()
-            ->with('detailPesanan.menu')
+            ->with('detailPesanan.menu.kategori')
             ->where('id_sesi', (int) $sesiRef)
             ->findOrFail($id_pesanan);
 
+        $kelompokKategori = $pesanan->detailPesanan
+            ->groupBy(fn ($detail) => $detail->menu?->id_kategori ?? 'tanpa-kategori')
+            ->map(fn ($details) => $details
+                ->sortBy(fn ($detail) => mb_strtolower($detail->menu?->nama_menu ?? ''))
+                ->values())
+            ->sortBy(fn ($details) => mb_strtolower(
+                $details->first()->menu?->kategori?->nama_kategori ?? 'Kategori lainnya'
+            ));
+
         return view('pelanggan.konfirmasi', [
             'kodeQr' => $kode_qr,
-            'meja' => $hasil['meja'],
             'pesanan' => $pesanan,
+            'kelompokKategori' => $kelompokKategori,
         ]);
     }
 }

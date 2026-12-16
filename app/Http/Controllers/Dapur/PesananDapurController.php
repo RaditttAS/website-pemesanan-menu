@@ -116,6 +116,11 @@ class PesananDapurController extends Controller
             }
 
             $pesanan->status_pesanan = $tujuan;
+            if ($tujuan === 'diproses') {
+                $pesanan->waktu_diproses = now();
+            } else {
+                $pesanan->waktu_selesai = now();
+            }
             $pesanan->id_pengguna_pengubah = $request->user()->id_pengguna;
             $pesanan->save();
         });

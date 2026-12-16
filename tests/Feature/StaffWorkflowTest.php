@@ -61,6 +61,8 @@ class StaffWorkflowTest extends TestCase
             $table->unsignedInteger('id_sesi');
             $table->unsignedInteger('id_pengguna_pengubah')->nullable();
             $table->dateTime('waktu_pesan');
+            $table->dateTime('waktu_diproses')->nullable();
+            $table->dateTime('waktu_selesai')->nullable();
             $table->string('status_pesanan', 20)->default('menunggu');
             $table->string('alasan_pembatalan', 255)->nullable();
             $table->decimal('total_pesanan', 12, 2)->default(0);
@@ -98,6 +100,10 @@ class StaffWorkflowTest extends TestCase
         $this->patch(route('dapur.pesanan.status', ['id_pesanan' => $pesanan->id_pesanan]), [
             'status_pesanan' => 'diproses',
         ])->assertRedirect(route('dapur.pesanan.show', ['id_pesanan' => $pesanan->id_pesanan]));
+        $pesanan->refresh();
+        $this->assertNotNull($pesanan->waktu_diproses);
+        $this->assertNull($pesanan->waktu_selesai);
+
         $this->patch(route('dapur.pesanan.status', ['id_pesanan' => $pesanan->id_pesanan]), [
             'status_pesanan' => 'selesai',
         ])->assertRedirect(route('dapur.pesanan.show', ['id_pesanan' => $pesanan->id_pesanan]));
@@ -105,6 +111,8 @@ class StaffWorkflowTest extends TestCase
         $pesanan->refresh();
         $this->assertSame('selesai', $pesanan->status_pesanan);
         $this->assertSame($staff->id_pengguna, $pesanan->id_pengguna_pengubah);
+        $this->assertNotNull($pesanan->waktu_diproses);
+        $this->assertNotNull($pesanan->waktu_selesai);
         $this->post(route('dapur.pesanan.alasan', ['id_pesanan' => $pesanan->id_pesanan]), [
             'aksi' => 'dibatalkan',
             'alasan' => 'Sudah selesai',

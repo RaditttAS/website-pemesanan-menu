@@ -4,23 +4,10 @@
 @section('title', 'myResto - Menu')
 
 @section('content')
-    <div
-        class="customer-toast customer-toast--success{{ session('menu_added') ? ' is-visible' : '' }}"
-        data-toast
-        role="status"
-        aria-live="polite"
-        @if (! session('menu_added')) hidden @endif
-    >
-        <svg class="customer-toast-icon customer-toast-success-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9"></circle>
-            <path d="m8 12 2.5 2.5L16 9"></path>
-        </svg>
-        <svg class="customer-toast-icon customer-toast-warning-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <circle cx="12" cy="12" r="9"></circle>
-            <path d="M12 8v4m0 4h.01"></path>
-        </svg>
-        <p data-toast-message>{{ session('menu_added', '') }}</p>
-    </div>
+    @include('partials.customer-toast', [
+        'message' => session('menu_added', ''),
+        'type' => 'success',
+    ])
 
     <div class="customer-menu-overview-panel">
         <section class="customer-restaurant-brand-panel" aria-label="Informasi restoran">
@@ -44,21 +31,19 @@
                     </div>
                 </div>
                 <div class="customer-menu-header-actions">
-                    @if ($sesi !== null && $sesi->status_sesi === 'aktif')
-                        <a
-                            class="customer-header-icon-button customer-status-button"
-                            href="{{ route('meja.status', ['kode_qr' => $kodeQr]) }}"
-                            aria-label="Lihat status pesanan, {{ $jumlahPesananSesi }} pesanan"
-                            title="Status pesanan"
-                        >
-                            <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                                <rect x="8" y="2" width="8" height="4" rx="1"></rect>
-                                <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-                                <path d="M8 11h.01M12 11h4m-8 4h.01M12 15h4"></path>
-                            </svg>
-                            <span class="customer-header-count" data-order-count aria-hidden="true">{{ $jumlahPesananSesi }}</span>
-                        </a>
-                    @endif
+                    <a
+                        class="customer-header-icon-button customer-status-button"
+                        href="{{ route('meja.status', ['kode_qr' => $kodeQr]) }}"
+                        aria-label="Lihat status pesanan, {{ $jumlahPesananSesi }} pesanan"
+                        title="Status pesanan"
+                    >
+                        <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="8" y="2" width="8" height="4" rx="1"></rect>
+                            <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
+                            <path d="M8 11h.01M12 11h4m-8 4h.01M12 15h4"></path>
+                        </svg>
+                        <span class="customer-header-count" data-order-count aria-hidden="true">{{ $jumlahPesananSesi }}</span>
+                    </a>
                     <a
                         class="customer-header-icon-button customer-cart-link"
                         href="{{ route('meja.keranjang.index', ['kode_qr' => $kodeQr]) }}"

@@ -144,6 +144,11 @@ if (toast instanceof HTMLElement) {
     });
 
     if (!toast.hidden) {
-        dismissTimer = window.setTimeout(dismissToast, menuAddedToastDuration);
+        const configuredDuration = Number(toast.dataset.duration);
+        const initialToastDuration = Number.isFinite(configuredDuration) && configuredDuration > 0
+            ? configuredDuration
+            : menuAddedToastDuration;
+
+        dismissTimer = window.setTimeout(dismissToast, initialToastDuration);
     }
 }
